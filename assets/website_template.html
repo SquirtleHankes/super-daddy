@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ baby_name }}的成长主页</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        /* ========================================
+         * CSS 变量 - 双色主题（由 gender 控制）
+         * ======================================== */
+        :root {
+            /* 默认男孩蓝主题 */
+            --primary: #4A90D9;
+            --primary-light: #7BB3E8;
+            --primary-dark: #2C5F8A;
+            --gradient-start: #4A90D9;
+            --gradient-end: #6C5CE7;
+            --bg-light: #EEF2FF;
+            --accent: #FF9F43;
+        }
+
+        /* 女孩粉主题 */
+        .theme-girl {
+            --primary: #E91E8C;
+            --primary-light: #F472B6;
+            --primary-dark: #BE185D;
+            --gradient-start: #E91E8C;
+            --gradient-end: #A855F7;
+            --bg-light: #FFF0F6;
+            --accent: #F97316;
+        }
+
+        /* ========================================
+         * 基础样式
+         * ======================================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: var(--bg-light);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+
+        /* ========================================
+         * 导航栏
+         * ======================================== */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+            padding: 12px 0;
+        }
+        .navbar .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .navbar .logo { font-size: 18px; font-weight: bold; color: var(--primary); }
+        .nav-links { display: flex; gap: 20px; list-style: none; }
+        .nav-links a {
+            text-decoration: none;
+            color: #666;
+            font-size: 14px;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover { color: var(--primary); }
+
+        /* ========================================
+         * 首页区块
+         * ======================================== */
+        .hero {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            text-align: center;
+            padding: 60px 20px;
+            border-radius: 0 0 40px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-20px, -20px); }
+        }
+        .hero-content { position: relative; z-index: 1; }
+
+        .avatar-wrapper {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 4px solid rgba(255,255,255,0.5);
+            overflow: hidden;
+        }
+        .avatar-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .avatar-placeholder { font-size: 64px; }
+
+        .baby-name { font-size: 36px; font-weight: bold; margin-bottom: 8px; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .birth-info { font-size: 15px; opacity: 0.9; margin-bottom: 16px; }
+
+        .age-counter {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+        }
+
+        /* ========================================
+         * 通用 Section 样式
+         * ======================================== */
+        .section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin: 24px 0;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+        }
+        .section-title {
+            font-size: 22px;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title .icon { font-size: 26px; }
+
+        /* ========================================
+         * 成长时间线
+         * ======================================== */
+        .timeline { position: relative; padding-left: 40px; }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(to bottom, var(--primary), var(--primary-light));
+            border-radius: 3px;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+            padding: 16px 20px;
+            background: var(--bg-light);
+            border-radius: 12px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .timeline-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -33px;
+            top: 20px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+        .timeline-date {
+            font-size: 13px;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .timeline-title { font-size: 16px; font-weight: bold; margin-bottom: 4px; }
+        .timeline-desc { font-size: 14px; color: #666; }
+
+        /* ========================================
+         * 相册区
+         * ======================================== */
+        .photo-group { margin-bottom: 24px; }
+        .photo-group-title {
+            font-size: 16px;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .photo-card {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            aspect-ratio: 1;
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+        .photo-card:hover { transform: scale(1.05); }
+        .photo-card img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* 灯箱 */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .lightbox.active { display: flex; }
+        .lightbox img { max-width: 90%; max-height: 90%; border-radius: 8px; }
+        .lightbox-close {
+            position: absolute;
+            top: 20px; right: 30px;
+            font-size: 36px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* ========================================
+         * 生长曲线区
+         * ======================================== */
+        .chart-wrapper { margin-top: 16px; }
+        .chart-wrapper canvas { max-height: 350px; }
+
+        /* ========================================
+         * 每日记录区
+         * ======================================== */
+        .records-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .record-card {
+            background: var(--bg-light);
+            border-radius: 12px;
+            padding: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        .record-card .date { font-size: 13px; color: var(--primary); font-weight: bold; }
+        .record-card .content { margin-top: 8px; font-size: 14px; }
+        .record-tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-right: 6px;
+            margin-top: 4px;
+        }
+        .tag-feed { background: #FFF3E0; color: #E65100; }
+        .tag-sleep { background: #E8EAF6; color: #283593; }
+        .tag-diaper { background: #E8F5E9; color: #2E7D32; }
+
+        /* ========================================
+         * 页脚
+         * ======================================== */
+        .footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        /* ========================================
+         * 响应式适配
+         * ======================================== */
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            .hero { padding: 40px 16px; border-radius: 0 0 24px 24px; }
+            .baby-name { font-size: 28px; }
+            .section { padding: 20px; margin: 16px 0; }
+            .photo-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+            .nav-links { gap: 12px; }
+            .nav-links a { font-size: 12px; }
+            .records-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .hero { padding: 30px 12px; }
+            .avatar-wrapper { width: 100px; height: 100px; }
+            .avatar-placeholder { font-size: 48px; }
+            .baby-name { font-size: 24px; }
+            .age-counter { font-size: 16px; padding: 8px 20px; }
+        }
+    </style>
+</head>
+<body class="{{ theme_class }}">
+
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">🍼 {{ baby_name }}的成长主页</div>
+            <ul class="nav-links">
+                <li><a href="#home">首页</a></li>
+                <li><a href="#timeline">时间线</a></li>
+                <li><a href="#album">相册</a></li>
+                <li><a href="#growth">生长曲线</a></li>
+                <li><a href="#records">日记</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- 首页区块 -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <div class="avatar-wrapper">
+                {% if avatar_src %}
+                <img src="{{ avatar_src }}" alt="{{ baby_name }}">
+                {% else %}
+                <span class="avatar-placeholder">👶</span>
+                {% endif %}
+            </div>
+            <div class="baby-name">{{ baby_name }}</div>
+            <div class="birth-info">
+                🎂 {{ birthday }} · {{ gender_text }}
+                {% if birth_weight %} · 出生体重 {{ birth_weight }}kg{% endif %}
+                {% if birth_height %} · 出生身长 {{ birth_height }}cm{% endif %}
+            </div>
+            <div class="age-counter" id="ageCounter">计算中...</div>
+        </div>
+    </section>
+
+    <div class="container">
+        <!-- 成长时间线 -->
+        <section class="section" id="timeline">
+            <div class="section-title"><span class="icon">📅</span> 成长时间线</div>
+            <div class="timeline">
+                {% for milestone in milestones %}
+                <div class="timeline-item">
+                    <div class="timeline-date">{{ milestone.date }}</div>
+                    <div class="timeline-title">{{ milestone.title }}</div>
+                    {% if milestone.description %}
+                    <div class="timeline-desc">{{ milestone.description }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% if not milestones %}
+                <div class="timeline-item">
+                    <div class="timeline-date">等待记录</div>
+                    <div class="timeline-title">还没有里程碑记录</div>
+                    <div class="timeline-desc">快来记录宝宝的第一个微笑、第一次翻身、第一声"妈妈"吧！</div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- 相册区 -->
+        <section class="section" id="album">
+            <div class="section-title"><span class="icon">📷</span> 成长相册</div>
+            {% for group in photo_groups %}
+            <div class="photo-group">
+                <div class="photo-group-title">📅 {{ group.label }}</div>
+                <div class="photo-grid">
+                    {% for photo in group.photos %}
+                    <div class="photo-card" onclick="openLightbox('{{ photo.src }}')">
+                        <img src="{{ photo.src }}" alt="{{ photo.alt }}" loading="lazy">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            {% if not photo_groups %}
+            <p style="text-align:center; color:#999; padding:40px;">📷 还没有上传照片，快来添加宝宝的精彩瞬间吧！</p>
+            {% endif %}
+        </section>
+
+        <!-- 生长曲线区 -->
+        <section class="section" id="growth">
+            <div class="section-title"><span class="icon">📈</span> 生长曲线</div>
+            <div class="chart-wrapper">
+                <canvas id="growthChart"></canvas>
+            </div>
+            <p style="text-align:center; color:#999; font-size:13px; margin-top:12px;">
+                数据来源：WHO 儿童生长标准 · 虚线为百分位参考线
+            </p>
+        </section>
+
+        <!-- 每日记录区 -->
+        <section class="section" id="records">
+            <div class="section-title"><span class="icon">📝</span> 每日记录</div>
+            <div class="records-grid">
+                {% for record in daily_records %}
+                <div class="record-card">
+                    <div class="date">{{ record.date }}</div>
+                    <div class="content">
+                        {% if record.feed %}<span class="record-tag tag-feed">🍼 {{ record.feed }}</span>{% endif %}
+                        {% if record.sleep %}<span class="record-tag tag-sleep">😴 {{ record.sleep }}</span>{% endif %}
+                        {% if record.diaper %}<span class="record-tag tag-diaper">🧷 {{ record.diaper }}</span>{% endif %}
+                        {% if record.note %}<p style="margin-top:8px;">{{ record.note }}</p>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% if not daily_records %}
+                <p style="text-align:center; color:#999; padding:40px; grid-column:1/-1;">📝 还没有日记记录，开始记录宝宝的每一天吧！</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <!-- 灯箱 -->
+    <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+        <span class="lightbox-close">&times;</span>
+        <img id="lightboxImg" src="" alt="放大查看">
+    </div>
+
+    <!-- 页脚 -->
+    <div class="footer">
+        <p>用爱记录，伴你成长 ❤️</p>
+        <p>超级奶爸 AI 育儿助手 · 生成于 {{ generated_date }}</p>
+    </div>
+
+    <script>
+        // ========================================
+        // 实时年龄计算器
+        // ========================================
+        function updateAge() {
+            const birthday = new Date('{{ birthday_iso }}');
+            const now = new Date();
+            let years = now.getFullYear() - birthday.getFullYear();
+            let months = now.getMonth() - birthday.getMonth();
+            let days = now.getDate() - birthday.getDate();
+
+            if (days < 0) {
+                months--;
+                const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+                days += prevMonth.getDate();
+            }
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+
+            let text = '';
+            if (years > 0) text += years + '岁';
+            if (months > 0) text += months + '个月';
+            text += days + '天';
+
+            document.getElementById('ageCounter').textContent = '🎈 ' + text;
+        }
+        updateAge();
+        setInterval(updateAge, 60000);
+
+        // ========================================
+        // 灯箱功能
+        // ========================================
+        function openLightbox(src) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightbox').classList.add('active');
+        }
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.remove('active');
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeLightbox();
+        });
+
+        // ========================================
+        // 生长曲线图表（数据由生成器注入）
+        // ========================================
+        {% if growth_data %}
+        const growthData = {{ growth_data_json }};
+        new Chart(document.getElementById('growthChart'), {
+            type: 'line',
+            data: {
+                datasets: growthData.datasets
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 11 } } }
+                },
+                scales: {
+                    x: { type: 'linear', title: { display: true, text: '月龄' }, min: 0 },
+                    y: { title: { display: true, text: growthData.yLabel } }
+                }
+            }
+        });
+        {% else %}
+        document.getElementById('growthChart').parentElement.innerHTML = '<p style="text-align:center;color:#999;padding:60px;">📊 暂无生长数据，使用生长曲线分析器添加数据后可在此展示。</p>';
+        {% endif %}
+
+        // ========================================
+        // 平滑滚动
+        // ========================================
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
